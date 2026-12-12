@@ -2,11 +2,9 @@
 # Managed by Ansible — r730xd-snapraid
 # SnapRAID sync wrapper with a deletion safety net.
 #
-# `snapraid` has no built-in "abort on mass deletion" flag (the previous unit
-# passed a non-existent --force-threshold, which made every nightly sync fail
-# instantly while parity silently went stale). So we run `snapraid diff` first,
-# count the files removed since the last sync, and refuse to sync if that count
-# exceeds DELETE_THRESHOLD. This stops an accidental mass deletion — e.g. a data
+# `snapraid` has no built-in "abort on mass deletion" flag, so we run
+# `snapraid diff` first, count the files removed since the last sync, and
+# refuse to sync if that count exceeds DELETE_THRESHOLD. This stops an accidental mass deletion — e.g. a data
 # disk that failed to mount — from propagating into parity and destroying
 # recoverability. A real, intended bulk deletion is synced manually:
 #   sudo snapraid sync
@@ -36,4 +34,15 @@ if (( DELETE_THRESHOLD > 0 && removed > DELETE_THRESHOLD )); then
     exit 1
 fi
 
-exec snapraid sync -l "$LOG"
+# snapraid aborts a sync when a file changes under it ("Unexpected time
+# change"); its documented remedy is to rerun. s3-bulk holds the zot registry,
+# which rewrites index.json files at any hour. Real io/data errors fail every
+# attempt, so the last attempt's status still reaches the unit.
+SYNC_ATTEMPTS=3
+for (( attempt = 1; attempt <= SYNC_ATTEMPTS; attempt++ )); do
+    sync_rc=0
+    snapraid sync -l "$LOG" || sync_rc=$?
+    (( sync_rc == 0 )) && exit 0
+    printf 'snapraid sync attempt %s/%s failed (rc=%s)\n' "$attempt" "$SYNC_ATTEMPTS" "$sync_rc" >&2
+done
+exit "$sync_rc"
