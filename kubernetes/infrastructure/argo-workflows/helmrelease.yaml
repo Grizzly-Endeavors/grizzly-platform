@@ -8,9 +8,8 @@ spec:
   chart:
     spec:
       chart: argo-workflows
-      # TODO(phase-8d): Bump to chart shipping app v4.1.0+ when released.
-      # Trace spans require v4.1.0+ (PR #15585). OTLP env vars below are
-      # already configured; only the version bump is needed for spans to flow.
+      # Argo emits trace spans only from app v4.1.0 (argoproj/argo-workflows#15585);
+      # the OTLP env vars below take effect once the chart ships it.
       version: "1.0.7"
       sourceRef:
         kind: HelmRepository
@@ -29,6 +28,13 @@ spec:
           serviceAccountName: argo-workflow
           podGC:
             strategy: OnPodCompletion
+          # Argo's default volumeClaimGC keeps a failed run's workspace PVC
+          # forever; each one is a zvol on the R730xd.
+          volumeClaimGC:
+            strategy: OnWorkflowCompletion
+          ttlStrategy:
+            secondsAfterSuccess: 604800
+            secondsAfterFailure: 1209600
       extraEnv:
         - name: OTEL_EXPORTER_OTLP_ENDPOINT
           value: "http://10.0.0.200:4317"
