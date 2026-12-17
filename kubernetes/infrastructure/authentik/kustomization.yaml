@@ -23,6 +23,7 @@ configMapGenerator:
       - blueprints/grizzly-webmail.yaml
       - blueprints/nextcloud.yaml
       - blueprints/career-scanner.yaml
+      - blueprints/astro-reader.yaml
       - blueprints/immich.yaml
       - blueprints/vikunja.yaml
       - blueprints/langfuse.yaml
