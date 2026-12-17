@@ -1,0 +1,47 @@
+version: 1
+metadata:
+  name: grizzly-astro-reader-oidc
+# Registers astro-reader (kubernetes/apps/astro-reader) as a confidential OIDC
+# client of Authentik: an OAuth2 provider + bound application. astro-reader
+# delegates browser login to Authentik and JIT-provisions a user record on
+# first sign-in.
+#
+# Client credentials are injected into the Authentik worker via global.env as
+# AUTHENTIK_ASTRO_READER_CLIENT_ID / AUTHENTIK_ASTRO_READER_CLIENT_SECRET,
+# sourced from 1Password platform-authentik (oidc_astro_reader_client_id,
+# oidc_astro_reader_client_secret). The same fields feed astro-reader's own
+# ExternalSecret so both sides share one source of truth.
+entries:
+  - model: authentik_providers_oauth2.oauth2provider
+    id: astro-reader-provider
+    identifiers:
+      name: astro-reader
+    attrs:
+      client_type: confidential
+      client_id: !Env [AUTHENTIK_ASTRO_READER_CLIENT_ID, ""]
+      client_secret: !Env [AUTHENTIK_ASTRO_READER_CLIENT_SECRET, ""]
+      grant_types:
+        - authorization_code
+        - refresh_token
+      redirect_uris:
+        - matching_mode: strict
+          url: https://astroreader.bearflinn.com/auth/callback
+      sub_mode: hashed_user_id
+      include_claims_in_id_token: true
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-explicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+
+  - model: authentik_core.application
+    identifiers:
+      slug: astro-reader
+    attrs:
+      name: Astro Reader
+      provider: !KeyOf astro-reader-provider
+      meta_launch_url: https://astroreader.bearflinn.com
+      meta_description: "Astrology chart viewer and reading workspace"
+      policy_engine_mode: any

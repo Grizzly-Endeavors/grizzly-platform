@@ -182,6 +182,17 @@ spec:
             secretKeyRef:
               name: authentik-secrets
               key: oidc_langfuse_client_secret
+        # astro-reader OIDC pair, consumed by blueprints/astro-reader.yaml via !Env.
+        - name: AUTHENTIK_ASTRO_READER_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: authentik-secrets
+              key: oidc_astro_reader_client_id
+        - name: AUTHENTIK_ASTRO_READER_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: authentik-secrets
+              key: oidc_astro_reader_client_secret
         # OAuth client creds for the Discord + GitHub social sources, consumed by
         # blueprints/social-login.yaml via !Env. The worker (which applies
         # blueprints) reads these; injecting on every Deployment is harmless.
