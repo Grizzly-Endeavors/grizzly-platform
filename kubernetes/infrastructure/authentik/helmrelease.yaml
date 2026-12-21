@@ -193,6 +193,17 @@ spec:
             secretKeyRef:
               name: authentik-secrets
               key: oidc_astro_reader_client_secret
+        # bearable-budgets OIDC pair, consumed by blueprints/bearable-budgets.yaml via !Env.
+        - name: AUTHENTIK_BEARABLE_BUDGETS_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: authentik-secrets
+              key: oidc_bearable_budgets_client_id
+        - name: AUTHENTIK_BEARABLE_BUDGETS_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: authentik-secrets
+              key: oidc_bearable_budgets_client_secret
         # OAuth client creds for the Discord + GitHub social sources, consumed by
         # blueprints/social-login.yaml via !Env. The worker (which applies
         # blueprints) reads these; injecting on every Deployment is harmless.

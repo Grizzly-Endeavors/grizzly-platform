@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bearable-budgets
+  labels:
+    app.kubernetes.io/name: bearable-budgets
+    app.kubernetes.io/managed-by: flux
