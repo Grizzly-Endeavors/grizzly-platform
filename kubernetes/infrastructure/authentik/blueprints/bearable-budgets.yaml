@@ -1,0 +1,45 @@
+version: 1
+metadata:
+  name: grizzly-bearable-budgets-oidc
+# Registers bearable-budgets (kubernetes/apps/bearable-budgets) as a confidential
+# OIDC client of Authentik: an OAuth2 provider + bound application.
+#
+# Client credentials are injected into the Authentik worker via global.env as
+# AUTHENTIK_BEARABLE_BUDGETS_CLIENT_ID / AUTHENTIK_BEARABLE_BUDGETS_CLIENT_SECRET,
+# sourced from 1Password platform-authentik (oidc_bearable_budgets_client_id,
+# oidc_bearable_budgets_client_secret). The same fields feed bearable-budgets's
+# own ExternalSecret so both sides share one source of truth.
+entries:
+  - model: authentik_providers_oauth2.oauth2provider
+    id: bearable-budgets-provider
+    identifiers:
+      name: bearable-budgets
+    attrs:
+      client_type: confidential
+      client_id: !Env [AUTHENTIK_BEARABLE_BUDGETS_CLIENT_ID, ""]
+      client_secret: !Env [AUTHENTIK_BEARABLE_BUDGETS_CLIENT_SECRET, ""]
+      grant_types:
+        - authorization_code
+        - refresh_token
+      redirect_uris:
+        - matching_mode: strict
+          url: https://budgets.bearflinn.com/auth/callback
+      sub_mode: hashed_user_id
+      include_claims_in_id_token: true
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-explicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+
+  - model: authentik_core.application
+    identifiers:
+      slug: bearable-budgets
+    attrs:
+      name: Bearable Budgets
+      provider: !KeyOf bearable-budgets-provider
+      meta_launch_url: https://budgets.bearflinn.com
+      meta_description: "Personal finance command center"
+      policy_engine_mode: any
