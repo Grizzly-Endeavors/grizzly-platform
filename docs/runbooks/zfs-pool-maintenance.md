@@ -39,7 +39,6 @@ flux suspend kustomization --all -n flux-system
 ```bash
 kubectl -n argo scale deploy/argo-argo-workflows-workflow-controller --replicas=0
 kubectl -n game-servers scale deploy/grizzly-gameservers-bot --replicas=0
-kubectl -n actual-budget patch cronjob/actual-budget-backup -p '{"spec":{"suspend":true}}'
 ```
 
 **3. Scale down the tank-PVC consumers** and wait for pods to fully terminate — that is what triggers CSI `NodeUnstageVolume` and the initiator logout:
@@ -49,7 +48,6 @@ kubectl -n nextcloud     scale deploy/nextcloud     --replicas=0
 kubectl -n ntfy          scale deploy/ntfy          --replicas=0
 kubectl -n resume-site   scale deploy/resume-site   --replicas=0
 kubectl -n registry      scale deploy/registry      --replicas=0
-kubectl -n actual-budget scale deploy/actual-budget --replicas=0
 ```
 
 **Gate:** on the R730xd, `ss -tn | grep :3260` must return nothing. Do not continue while sessions remain.
@@ -138,8 +136,6 @@ kubectl -n democratic-csi scale deploy/democratic-csi-iscsi-controller --replica
 ```bash
 flux resume kustomization --all -n flux-system
 ```
-
-Then un-suspend the `actual-budget-backup` CronJob.
 
 ## Verify
 
